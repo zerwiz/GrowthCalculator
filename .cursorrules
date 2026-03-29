@@ -1,0 +1,203 @@
+# Growth & Risk Simulator - Cursor Rules
+
+## Project Overview
+This is a React + Vite application for simulating compound growth with risk/reward calculations. It's designed to be deployed on Netlify with drag-and-drop deployment.
+
+## Technology Stack
+- **Framework**: React 18 with Vite
+- **Styling**: Tailwind CSS
+- **Icons**: Lucide React
+- **Deployment**: Netlify (static site)
+- **Build Tool**: Vite
+
+## Color Theme
+The app uses a specific color palette matching the dashboard design:
+- **Blue** (#B7D3FF): Time / Initial investment
+- **Purple** (#C084FC): Target / Wealth goals  
+- **Dark Purple** (#7C3AED): Logo accent
+- **Green** (#4ADE80): Profit / Success
+- **Pink** (#F472B6): Loss / Risk
+- **Background**: slate-950, slate-900
+- **Borders**: slate-800
+
+## Key Features
+1. **Compounding Calculator**: Calculates growth with win/loss rates
+2. **Auto-Invest Mode**: Daily/hourly compounding (faster growth)
+3. **Standard Mode**: Period-based compounding (slower growth)
+4. **Interactive Graph**: Animated SVG chart showing growth projection
+5. **Milestones**: 2x, 10x, Halfway, Goal tracking
+6. **Mobile Responsive**: Touch-friendly, responsive design
+
+## Calculation Logic
+
+### Core Formula
+- **Geometric Mean**: `(1 + profit%)^winRate × (1 - loss%)^(1-winRate) - 1`
+- **Period Rate**: Effective rate per trade period
+- **Auto-Invest**: Compounds hourly for faster growth
+- **Standard**: Compounds only at period end (slower)
+
+### Auto-Invest Mode (Continuous Compounding)
+- **CRITICAL**: Must use Continuous Compounding to show faster growth than Standard mode
+- **Mathematical Foundation**: Uses `A = P × e^(rt)` instead of discrete `A = P × (1+r)^t`
+- **Why Continuous**: Since `e^x > 1+x`, continuous compounding is always faster than discrete
+- Formula: `Continuous Daily Rate = Period Rate × Trades per Day`
+- Where: `Trades per Day = 24 / Hours per Period`
+- Then uses: `Amount = Initial × e^(Continuous Daily Rate × Days)`
+- Calculates time: `Days = ln(Target/Initial) / Continuous Daily Rate`
+- **Key Principle**: Models immediate reinvestment (theoretical limit), which is faster than waiting for period completion
+- **Display Rate**: Converts to effective daily yield: `Effective Daily Rate = e^(Continuous Daily Rate) - 1` for UI comparison
+
+### Standard Mode (Discrete Period Compounding)
+- Compounds only at end of each trade period
+- Uses period-based calculation: `Amount = Initial × (1 + Period Rate)^Periods`
+- Converts to days: `Days = (Periods × Hours per Period) / 24`
+- **Key Principle**: Must wait for each full period to complete before reinvesting
+
+## Code Style & Best Practices
+
+### React Patterns
+- Use functional components with hooks
+- Use `useMemo` for expensive calculations
+- Use `useEffect` for side effects (animations, DOM manipulation)
+- Always include dependencies in hooks
+- Use `useRef` for DOM element references
+
+### State Management
+- Keep state local to components
+- Use descriptive state variable names
+- Validate inputs before updating state
+- Handle edge cases (NaN, Infinity, negative values)
+
+### Styling Guidelines
+- Use Tailwind utility classes
+- Maintain consistent spacing (p-3 sm:p-4 md:p-8)
+- Use theme colors from THEME object
+- Ensure mobile-first responsive design
+- Touch targets minimum 44px height
+
+### Calculation Requirements
+- **CRITICAL: ALL calculations MUST respect the user's chosen settings from Strategy Setup:**
+  - `initialInvestment`: Starting amount (€)
+  - `targetAmount`: Target goal (€)
+  - `profitPercent`: Profit percentage per win (%)
+  - `lossPercent`: Loss percentage per loss (%)
+  - `winRate`: Win rate percentage (%)
+  - `hoursPerPeriod`: Hours per trade period (9h, 24h, 48h, or custom)
+  - `autoInvest`: Auto-Invest Daily toggle (ON/OFF)
+    - **When ON**: Must use auto-invest mode with **Daily Compounding based on compounded wins per day**
+    - **When OFF**: Must use standard mode (discrete period-based compounding)
+- Always validate inputs (check for NaN, Infinity, negative values)
+- Use `isFinite()` checks before calculations
+- Handle division by zero
+- Provide fallback values for edge cases
+- Show "∞" or "—" for invalid results
+- **The calculation function MUST check `autoInvest === true` to determine which mode to use**
+- **All UI elements (graph, milestones, total days, daily rate) MUST update when autoInvest changes**
+
+### UI Calculation Display Requirements (MANDATORY)
+- **ALL calculation modals MUST show differences between auto-invest ON and OFF**
+- **MANDATORY elements that MUST show different values:**
+  1. **Header "Time to Target"**: `results.totalDays` - Must show fewer days when auto-invest ON
+  2. **Daily Growth Card**: `results.effectiveDailyRate` - Must show different rate and label
+  3. **Projection Curve Graph**: `results.dataPoints` - Must show different curve shape
+  4. **Graph X-Axis Labels**: Must show different midpoint and final day values
+  5. **All 4 Milestone Cards**: `milestones[].days` - Must show different days for each milestone
+  6. **Calculation Details - Daily Rate**: Must show different daily rate value
+  7. **Calculation Details - Mode**: Must show "Auto-Invest" or "Standard" correctly
+  8. **Calculation Details - Formula Section**: Must show different formulas for each mode
+  9. **Calculation Details - Verification**: Must show different days and use correct rate
+- **All elements MUST update in real-time when `autoInvest` toggle changes**
+- **Graph MUST re-render with new data** (use `key` attribute with `autoInvest`)
+- **Milestones MUST update with new days** (use `key` attribute with `autoInvest`)
+- **If values are the same between modes, the calculation logic is WRONG and must be fixed**
+
+### Auto-Invest Calculation Requirements (CRITICAL)
+- **MUST use Continuous Compounding** to ensure faster growth than Standard mode
+- **Mathematical Requirement**: `A = P × e^(rt)` where `r = Period Rate × Trades per Day`
+- **Why Continuous**: Previous discrete formula `(1+r)^t` was mathematically identical to standard mode
+- Formula: `Continuous Daily Rate = Period Rate × (24 / Hours per Period)`
+- Time calculation: `Days = ln(Target/Initial) / Continuous Daily Rate`
+- Growth formula: `Amount = Initial × e^(Continuous Daily Rate × Days)`
+- **Display Rate**: Convert to effective daily yield: `Effective Daily Rate = e^(Continuous Daily Rate) - 1`
+- **DO NOT use discrete compounding** - it produces identical results to standard mode
+- **DO NOT use artificial boost factors** - the speed comes from continuous compounding mathematics
+- The difference from standard mode is continuous compounding (e^rt) vs discrete compounding ((1+r)^t)
+
+### Component Structure
+- Keep components focused and single-purpose
+- Extract complex logic into useMemo hooks
+- Use descriptive variable names
+- Add comments for complex calculations
+
+## File Structure
+```
+/
+├── src/
+│   ├── App.jsx          # Main component
+│   ├── main.jsx         # Entry point
+│   └── index.css        # Global styles + Tailwind
+├── index.html           # HTML template
+├── package.json         # Dependencies
+├── vite.config.js       # Vite configuration
+├── netlify.toml         # Netlify deployment config
+├── tailwind.config.js   # Tailwind configuration
+├── postcss.config.js    # PostCSS configuration
+└── start.bat            # Development server script
+```
+
+## Netlify Deployment
+- Build command: `npm run build`
+- Publish directory: `dist`
+- SPA redirect: All routes serve `index.html`
+- Environment variables: Set in Netlify dashboard
+- Never commit `.env` files
+
+## Mobile Optimization
+- Inputs use 16px font on mobile (prevents iOS zoom)
+- Touch targets minimum 44px
+- Responsive text sizes (text-xl sm:text-2xl)
+- Mobile-friendly spacing (p-3 sm:p-4)
+- Touch manipulation CSS for better touch response
+
+## Animation Guidelines
+- Graph animates from left to right (2s duration)
+- Use `requestAnimationFrame` for timing
+- Reset animations when data changes
+- Use SVG path animation with stroke-dasharray
+- Fill animation fades in after line completes
+
+## Testing Considerations
+- Verify calculations with known values
+- Test edge cases (zero, negative, very large numbers)
+- Ensure auto-invest shows faster growth than standard
+- Verify milestones update when auto-invest toggles
+- Check mobile responsiveness
+- Test graph animation
+
+## Common Issues to Avoid
+1. **Calculation Bugs**: Always validate inputs and check for NaN/Infinity
+2. **Graph Breaks**: Ensure path is continuous (single path string)
+3. **State Updates**: Include all dependencies in useMemo/useEffect
+4. **Mobile Issues**: Use proper font sizes and touch targets
+5. **Animation**: Reset animation state when data changes
+
+## When Making Changes
+- Always test calculations with different input values
+- Verify auto-invest mode shows faster growth
+- Ensure graph renders as single continuous line
+- Check mobile layout on small screens
+- Verify all number inputs update calculations in real-time
+- Test that milestones update when auto-invest toggles
+
+## Performance
+- Use useMemo for expensive calculations
+- Minimize re-renders with proper dependencies
+- Optimize SVG path generation
+- Lazy load if needed (not currently needed)
+
+## Accessibility
+- Use semantic HTML
+- Provide proper labels for inputs
+- Ensure color contrast meets WCAG standards
+- Support keyboard navigation
+- Use ARIA labels where appropriate

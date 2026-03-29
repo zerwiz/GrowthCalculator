@@ -1,0 +1,49 @@
+# Netlify Hosting Rules
+
+## Deployment & Build
+- Use `netlify dev` for local development and testing before deployment
+- Always check build logs if deployment fails - use Netlify's "Why Did It Fail" feature for AI-powered error analysis
+- Maintain `netlify.toml` for build configuration, redirects, and headers
+- Build command and publish directory should be explicitly defined in `netlify.toml` or Netlify dashboard
+
+## Serverless Functions
+- Place serverless functions in `netlify/functions/` directory
+- Use AWS Lambda-style handler syntax: `exports.handler = async (event, context) => {}`
+- Functions automatically get environment variables from Netlify dashboard
+- Keep functions focused and lightweight for optimal performance
+
+## Environment Variables
+- NEVER hardcode secrets, API keys, or credentials in code
+- Access environment variables via `process.env.VARIABLE_NAME`
+- Remind user to set environment variables in Netlify dashboard (Site settings > Environment variables)
+- Use different values for production, deploy previews, and branch deploys when needed
+
+## Configuration (`netlify.toml`)
+- Use standard redirect syntax: `[[redirects]] from = "/*" to = "/index.html" status = 200` for SPAs
+- Configure build settings: `[build] command = "npm run build" publish = "dist"`
+- Set up headers for security and caching: `[[headers]] for = "/*" [headers.values] X-Frame-Options = "DENY"`
+- Configure branch-specific settings when needed
+
+## Security & Best Practices
+- Never commit `.env` files or sensitive data to version control
+- Use Netlify's built-in environment variable management
+- Enable form spam protection for Netlify Forms
+- Use HTTPS (enabled by default on Netlify)
+- Configure proper CORS headers for API endpoints
+
+## Debugging
+- Use Netlify CLI: `netlify status` to check deployment status
+- Check function logs in Netlify dashboard under Functions tab
+- Use request-level traces from Netlify Observability for production debugging
+- Leverage Netlify's "Why Did It Fail" AI analysis for build errors
+
+## Framework-Specific
+- For Next.js: Use `@netlify/plugin-nextjs` and follow Netlify's Next.js deployment guide
+- For React/Vue/Angular SPAs: Configure redirects to serve `index.html` for client-side routing
+- For static sites: Ensure build output directory matches publish directory in `netlify.toml`
+
+## AI Agent Integration
+- Use Netlify MCP Server when available for direct platform integration
+- Mention which Netlify rule is being applied in responses (e.g., "Applying Rule: Environment Variables")
+- Check existing code and configuration before making changes
+- Aim for smallest possible code changes
